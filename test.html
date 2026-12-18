@@ -17,6 +17,8 @@ header p{margin:0 0 4px;color:#d6e4d9;max-width:62ch}
 .meter{flex:1 1 220px;height:10px;background:var(--line);border-radius:5px;overflow:hidden;display:flex}
 .meter i{display:block;height:100%}
 .counts{font-size:14px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;text-decoration:none;font:600 16px Inter,sans-serif;border-radius:8px;padding:8px 12px;min-height:44px;background:#1f5d3a;color:#fff}
+.btn:focus-visible{outline:3px solid #e0a72e;outline-offset:2px}
 button{font:inherit;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;min-height:44px;cursor:pointer}
 button:focus-visible{outline:3px solid #e0a72e;outline-offset:2px}
 .out{flex-basis:100%;display:none;gap:8px;align-items:center}
@@ -43,10 +45,10 @@ li.bad .n{background:var(--bad);color:#fff;border-color:var(--bad)}
 <header><div class="w"><h1>Grow Shop test run</h1>
 <p>Thanks for testing! Get the game from the <a href="https://github.com/Zig46/grow-shop-releases/releases/latest" style="color:#f4d58d">download page</a> (GrowShop-windows.zip, unzip and run), or press UPDATE in the game if you have it already.</p>
 <p>Start a new game and go down the list. Mark each step Works or Broken, and press Note to say what looks wrong even when it works. Skip VR or co-op if you can't do them. Your marks and notes stay in this browser.</p>
-<p>When you're done, put your name in, press <b>Copy results</b> and send it to Zig.</p>
+<p>When you're done, put your name in and press <b>Send to Zig on GitHub</b>: a GitHub page opens with your results filled in; press <b>Create</b> (needs a free GitHub account). No account? Press <b>Copy results</b> and send it to Zig instead.</p>
 <p>Keys: WASD move, E use, G drop, Tab tablet, R turn furniture, H show what's left, Esc menu, F1 co-op.</p></div></header>
 <div class="bar"><div class="w"><div class="meter" id="meter"></div><span class="counts" id="counts"></span>
-<input id="who" placeholder="Your name" aria-label="Your name" style="font:16px Inter,sans-serif;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:10em"><button id="copy">Copy results</button><button id="reset">Clear marks</button>
+<input id="who" placeholder="Your name" aria-label="Your name" style="font:16px Inter,sans-serif;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:10em"><a id="send" class="btn" href="https://github.com/Zig46/grow-shop-releases/issues/new" target="_blank" rel="noopener">Send to Zig on GitHub</a><button id="copy">Copy results</button><button id="reset">Clear marks</button>
 <div class="out" id="out"><code id="list"></code></div></div></div>
 <main class="w" style="padding:0 16px 40px" id="main"></main>
 <script>
@@ -70,9 +72,13 @@ main.addEventListener('input',e=>{const t=e.target;if(!t.id.startsWith('tx'))ret
 try{document.getElementById('who').value=localStorage.getItem('gs-who')||''}catch(e){}
 document.getElementById('who').addEventListener('input',e=>{try{localStorage.setItem('gs-who',e.target.value)}catch(x){}});
 for(const n in notes){const t=document.getElementById('tx'+n);if(t){t.value=notes[n];document.getElementById('nt'+n).classList.add('on')}}
-document.getElementById('copy').addEventListener('click',async()=>{
+function results(){
   const nums=Object.keys(m).filter(k=>m[k]==='bad').map(Number).sort((a,b)=>a-b);
   const nn=Object.keys(notes).map(Number).sort((a,b)=>a-b);const who=document.getElementById('who').value.trim();const ver=document.getElementById('ver')?.value.trim();let txt=(who?who+'\'s test run':'Test run')+' - '+Object.values(m).filter(v=>v==='ok').length+' work, '+nums.length+' broken\n'+(nums.length?'Broken: '+nums.join(', '):'Nothing marked broken');if(nn.length)txt+='\nNotes:\n'+nn.map(n=>n+': '+notes[n].trim().replace(/\s+/g,' ')).join('\n');
+  return txt}
+function setSend(){const who=document.getElementById('who').value.trim()||'someone';const u=new URL('https://github.com/Zig46/grow-shop-releases/issues/new');u.searchParams.set('title','Test run: '+who);let b=results();if(b.length>6000)b=b.slice(0,6000)+'\n(cut short - send the rest with Copy results)';u.searchParams.set('body',b);document.getElementById('send').href=u.toString()}
+document.getElementById('send').addEventListener('click',setSend);document.getElementById('send').addEventListener('pointerdown',setSend);document.getElementById('send').addEventListener('focus',setSend);
+document.getElementById('copy').addEventListener('click',async()=>{const txt=results();
   document.getElementById('list').textContent=txt;document.getElementById('out').classList.add('on');
   try{await navigator.clipboard.writeText(txt)}catch(e){}
 });
